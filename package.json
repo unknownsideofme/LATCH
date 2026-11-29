@@ -1,6 +1,6 @@
 {
   "name": "latch-it",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GitHub Desktop for AI agents — coordination, distributed file locks, and Mission Control.",
   "workspaces": [
     "mission-control"
