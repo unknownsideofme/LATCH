@@ -1,4 +1,4 @@
-const FAILOVER_STATUSES = new Set([402, 502, 503, 504]);
+const FAILOVER_STATUSES = new Set([402, 502, 503, 504, 403]);
 const COOLDOWN_MS = 60_000; // 1 minute cooldown for failed backends
 const downUntil = new Map();
 
