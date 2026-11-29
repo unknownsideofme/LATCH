@@ -1,7 +1,3 @@
 name = "failover-proxy"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
-
-[vars]
-BACKENDS = "https://prod-latch.onrender.com,https://latch-server.onrender.com"
-TIMEOUT_MS = "9000"

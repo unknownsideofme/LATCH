@@ -1,5 +1,5 @@
 {
-  "name": "failover-proxy",
+  "name": "latch-proxy",
   "private": true,
   "scripts": {
     "deploy": "wrangler deploy",
