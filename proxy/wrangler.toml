@@ -2,7 +2,6 @@ name = "failover-proxy"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
-
-
-# Optional: bind to custom domain
-# routes = [{ pattern = "api.yourdomain.com/*", zone_name = "yourdomain.com" }]
+[vars]
+BACKENDS = "https://prod-latch.onrender.com,https://latch-server.onrender.com"
+TIMEOUT_MS = "9000"

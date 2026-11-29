@@ -19,6 +19,8 @@ async function sendRequest(base, url, method, headers, body, timeoutMs) {
 }
 
 async function isRenderSuspended(res) {
+  // Render explicitly sends 'x-render-routing: suspend' when a service is suspended
+  if (res.headers.get("x-render-routing") === "suspend") return true;
   if (FAILOVER_STATUSES.has(res.status)) return true;
   
   // Render returns 403 or HTML error pages when a project is suspended/exceeds quota
@@ -56,7 +58,7 @@ export default {
       }
 
       const backends = env.BACKENDS.split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
-      const timeoutMs = Number(env.TIMEOUT_MS || 9000);
+      const timeoutMs = Number(env.TIMEOUT_MS || env.TIMEOUT || 9000);
       const now = Date.now();
 
       // Prioritize healthy backends
