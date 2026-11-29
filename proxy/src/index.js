@@ -1,4 +1,4 @@
-const FAILOVER_STATUSES = new Set([502, 503, 504]);
+const FAILOVER_STATUSES = new Set([402, 502, 503, 504]);
 const COOLDOWN_MS = 60_000; // 1 minute cooldown for failed backends
 const downUntil = new Map();
 
@@ -16,6 +16,24 @@ async function sendRequest(base, url, method, headers, body, timeoutMs) {
     redirect: "follow",
     signal: AbortSignal.timeout(timeoutMs),
   });
+}
+
+async function isRenderSuspended(res) {
+  if (FAILOVER_STATUSES.has(res.status)) return true;
+  
+  // Render returns 403 or HTML error pages when a project is suspended/exceeds quota
+  if (res.status === 403) {
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("text/html")) {
+      try {
+        const text = await res.clone().text();
+        if (text.toLowerCase().includes("suspended")) {
+          return true;
+        }
+      } catch (e) {}
+    }
+  }
+  return false;
 }
 
 export default {
@@ -48,6 +66,60 @@ export default {
       const url = new URL(request.url);
       const method = request.method;
 
+      // Endpoint to inspect which backend is active right now
+      if (
+        method === "GET" &&
+        (url.pathname === "/proxy/active" ||
+          url.pathname === "/active-server" ||
+          url.pathname === "/active")
+      ) {
+        for (const base of backends) {
+          try {
+            const probeRes = await fetch(base, {
+              method: "GET",
+              signal: AbortSignal.timeout(Math.min(timeoutMs, 5000)),
+            });
+            const isDown = await isRenderSuspended(probeRes);
+            if (!isDown) {
+              return new Response(
+                JSON.stringify({
+                  active: base,
+                  hostname: new URL(base).hostname,
+                  status: "online",
+                  statusCode: probeRes.status,
+                  timestamp: new Date().toISOString(),
+                }),
+                {
+                  status: 200,
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Access-Control-Allow-Origin": "*",
+                    "Cache-Control": "no-store, no-cache, must-revalidate",
+                  },
+                }
+              );
+            }
+          } catch (e) {
+            downUntil.set(base, now + COOLDOWN_MS);
+          }
+        }
+
+        return new Response(
+          JSON.stringify({
+            error: "No active Render services available at the moment.",
+            backends,
+            timestamp: new Date().toISOString(),
+          }),
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Control-Allow-Origin": "*",
+            },
+          }
+        );
+      }
+
       // Buffer body once so POST/PUT requests can be retried on backend B if A fails
       let requestBody = null;
       if (!["GET", "HEAD"].includes(method)) {
@@ -59,10 +131,12 @@ export default {
         try {
           const res = await sendRequest(base, url, method, request.headers, requestBody, timeoutMs);
 
-          // If backend returned a bad gateway / service unavailable (Render SLA off), mark it down and failover
-          if (!FAILOVER_STATUSES.has(res.status)) {
+          // If backend is suspended (402/403/HTML) or down (502/503/504), failover to next backend
+          const suspendedOrDown = await isRenderSuspended(res);
+          if (!suspendedOrDown) {
             const responseHeaders = new Headers(res.headers);
             responseHeaders.set("x-served-by", new URL(base).hostname);
+            responseHeaders.set("x-active-backend", base);
             
             return new Response(res.body, {
               status: res.status,
