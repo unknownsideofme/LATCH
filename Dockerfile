@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:20-alpine AS base
+FROM node:25-alpine AS base
 
 # Install libc6-compat and network tools for Next.js & ngrok
 RUN apk add --no-cache libc6-compat curl wget ca-certificates
