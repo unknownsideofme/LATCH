@@ -21,7 +21,7 @@ jobs:
     outputs:
       landing: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.landing == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - name: Checkout repository
         if: needs.changes.outputs.landing == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22.x
         if: needs.changes.outputs.landing == 'true'
@@ -69,7 +69,7 @@ jobs:
     steps:
       - name: Checkout repository
         if: needs.changes.outputs.landing == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22.x
         if: needs.changes.outputs.landing == 'true'
